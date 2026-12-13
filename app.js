@@ -56,7 +56,7 @@ const I={x:'<path d="M18 6L6 18M6 6l12 12"/>',plus:'<path d="M12 5v14M5 12h14"/>
 const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24">${I[n]}</svg>`;
 
 /* ---- داده ---- */
-const KEY='ako-finance-v1';
+const KEY='ako-finance-v1',NAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const PAL=['#f59e0b','#fb7185','#a78bfa','#facc15','#38bdf8','#f472b6','#34d399','#c084fc','#f87171','#60a5fa','#fb923c','#22d3ee','#a3e635','#94a3b8'];
 const EMO='🛒 🍔 ☕ 🍕 🏠 💡 🔥 💧 📶 🚕 ⛽ 🚌 🚗 🛍️ 👕 💊 🏥 🎬 🎮 ✈️ 🏖️ 💳 🏦 📱 🎁 🎓 📚 👶 🐾 💇 🏋️ 🔧 🧾 📦 💼 💻 💰 📈 🪙 🤝 🎉 ❤️'.split(' ');
 const DEF=[['food','e','خوراک','🛒',0],['cafe','e','رستوران و کافه','🍔',1],['rent','e','اجاره و مسکن','🏠',2],['bills','e','قبوض','💡',3],
@@ -205,6 +205,7 @@ addEventListener('keydown',e=>{if(locked&&/^[0-9]$/.test(e.key))$(`#lock [data-k
 async function backup(dlOnly){const d={...S};delete d.pin;
  const f=new File([JSON.stringify({app:'ako-finance',v:1,at:Date.now(),data:d})],`ako-backup-${dk(today())}.txt`,{type:'text/plain'});
  const done=()=>{S.lastBk=Date.now();save();render()};
+ if(NAT){try{const P=Capacitor.Plugins,w=await P.Filesystem.writeFile({path:f.name,data:await f.text(),directory:'CACHE',encoding:'utf8'});await P.Share.share({title:'بکاپ دخل و خرج',files:[w.uri]});done()}catch(e){if(!/cancel/i.test(e&&e.message||''))toast('بکاپ ناموفق بود')}return}
  if(!dlOnly&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'بکاپ دخل و خرج'});return done()}catch(e){if(e.name==='AbortError')return}}
  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);done();toast('فایل بکاپ دانلود شد')}
 function restore(){const i=document.createElement('input');i.type='file';i.accept='.txt,.json,text/plain,application/json';
@@ -319,6 +320,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
 
 let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else{if(hid&&Date.now()-hid>60000)lock();if(!sOpen)render()}});
 render();lock();
-if('serviceWorker'in navigator&&location.protocol!=='file:'){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js');
+if('serviceWorker'in navigator&&location.protocol!=='file:'&&!NAT){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js');
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sOpen)location.reload();had=true})}
 })();
